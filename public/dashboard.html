@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="/config.js"></script>
+<title>RESQFLOW · Disaster Operations Center</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0}body{background:#0a101c;color:#d7e0ee;font-family:Inter,system-ui,"Segoe UI",sans-serif;font-size:13px}
+.pn{background:#111a2b;border:1px solid #1f2c44;border-radius:10px;box-shadow:0 2px 10px #0006}
+.pn>h3{font-size:11px;letter-spacing:.08em;font-weight:600;color:#8ea2c0;padding:10px 14px;border-bottom:1px solid #1f2c44;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bd{font-size:10px;font-weight:600;padding:2px 7px;border-radius:5px;border:1px solid;white-space:nowrap}
+.bt{background:#16233a;border:1px solid #27406a;border-radius:7px;padding:5px 10px;font-weight:600;cursor:pointer;transition:.15s}.bt:hover{background:#1d3358}
+.bt.red{background:#b91c1c;border-color:#ef4444}.bt.red:hover{background:#dc2626}.bt.amb{background:#92400e;border-color:#f59e0b}.bt.amb:hover{background:#b45309}
+.rw{padding:9px 14px;border-bottom:1px solid #18243a;cursor:pointer;transition:.15s}.rw:hover{background:#15213a}
+.pr{height:6px;background:#1b2840;border-radius:4px;overflow:hidden}.pr i{display:block;height:100%;transition:width .6s}
+@keyframes pg{0%{r:8;opacity:.9}100%{r:26;opacity:0}}.pg{animation:pg 1.6s infinite}.noanim .pg{animation:none}
+@keyframes sl{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}.toast{animation:sl .3s}
+.sc::-webkit-scrollbar{width:6px}.sc::-webkit-scrollbar-thumb{background:#27406a;border-radius:3px}
+svg text{font-family:inherit}
+.leaflet-container{font-family:inherit;background:#0b1424;border-radius:0 0 10px 10px}.leaflet-container img{max-width:none!important;max-height:none!important}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.8)}
+.lt{background:#0c1423;border:1px solid #27406a;color:#d7e0ee;font-size:10px;font-weight:600;box-shadow:none;padding:2px 6px}.lt:before{display:none}
+.mkw{width:18px;height:18px;border-radius:3px;background:#16a34a;border:2px solid #86efac}.mkd{width:13px;height:13px;margin:2px;background:#eab308;border:1px solid #fde047;transform:rotate(45deg)}
+.mkb{width:24px;height:24px;border-radius:50%;background:#7f1d1d;border:2px solid #ef4444;color:#fff;display:grid;place-items:center;font-weight:700}.mkbt{position:absolute;left:28px;top:3px;color:#fca5a5;font:600 10px sans-serif;text-shadow:0 0 3px #000}
+.leaflet-control-attribution{background:#0c1423cc!important;color:#8ea2c0!important}.leaflet-control-attribution a{color:#8fb4ee!important}
+</style></head>
+<body class="flex">
+<script>
+(function(){var s=null;try{s=JSON.parse(localStorage.getItem("rf_session"))}catch(e){}
+if(!s||s.role!=="admin"){window.top.location.replace("/login");document.documentElement.style.display="none"}})();
+</script>
+
+<div id="ov" class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden" onclick="side(0)"></div>
+<aside id="sb" class="fixed lg:static z-40 h-full bg-[#0c1423] border-r border-[#1f2c44] flex flex-col transition-all -translate-x-full lg:translate-x-0"></aside>
+<div class="flex-1 min-w-0 h-full flex flex-col">
+<header class="bg-[#0c1423] border-b border-[#1f2c44] px-3 py-2 flex flex-wrap items-center gap-3">
+ <button class="bt lg:hidden" onclick="side(1)" id="mb"></button><button class="bt hidden lg:block" onclick="togCol()" id="cb"></button>
+ <div class="mr-auto"><div class="text-base font-semibold">Disaster Operations Center</div><div class="text-[11px] text-slate-400" id="clk"></div></div>
+ <div class="relative"><span class="absolute left-2 top-2 text-slate-500" id="si"></span><input id="q" oninput="Q=this.value;view()" placeholder="Search SOS reports…" class="bg-[#111a2b] border border-[#1f2c44] rounded-md pl-8 pr-3 py-1.5 w-44 sm:w-60 outline-none focus:border-blue-500"></div>
+  <span id="cs" class="bd"></span>
+ <div class="relative"><button class="bt relative" onclick="nt()" id="bl"></button><div id="np" class="hidden absolute right-0 mt-2 w-72 pn z-40 p-2 text-xs"></div></div>
+ <div class="flex items-center gap-2"><div class="w-8 h-8 rounded-full bg-blue-600 grid place-items-center font-bold">DC</div><div class="leading-tight hidden sm:block"><div class="font-semibold" id="who">Disaster Response Coordinator</div><div class="text-[10px] text-slate-400">Admin</div></div><button class="bt" onclick="logout()">Log out</button></div>
+</header>
+<main id="vw" class="flex-1 overflow-auto sc p-3 space-y-3"></main>
+</div>
+<div id="ts" class="fixed top-3 right-3 z-50 space-y-2 w-72"></div>
+<div id="md" class="fixed inset-0 z-50 hidden bg-black/70 grid place-items-center p-3" onclick="if(event.target===this)cl()"></div>
+<script>
+const $=s=>document.querySelector(s);
+const IC={ov:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',sos:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/>',ops:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/>',route:'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 000-6H8a3 3 0 010-6h8"/>',wh:'<path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-7h8v7"/>',team:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 010 6M18 14c2 1 3 3 3 6"/>',an:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',bell:'<path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0"/>',srch:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',clk:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',ppl:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7"/>',box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>'};
+const ic=(n,c='w-4 h-4')=>`<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
+const PC={CRITICAL:["#ef4444","text-red-300 border-red-500/50 bg-red-500/15"],HIGH:["#fb923c","text-orange-300 border-orange-500/50 bg-orange-500/15"],MEDIUM:["#fbbf24","text-amber-300 border-amber-500/50 bg-amber-500/15"],LOW:["#60a5fa","text-blue-300 border-blue-500/50 bg-blue-500/15"]};
+const SC={Pending:"text-red-300 border-red-500/40",Assigned:"text-blue-300 border-blue-500/40","En route":"text-blue-300 border-blue-500/40",Rerouted:"text-emerald-300 border-emerald-500/40",Resolved:"text-emerald-300 border-emerald-500/40",Completed:"text-emerald-300 border-emerald-500/40","Reroute required":"text-amber-300 border-amber-500/50 bg-amber-500/10",Available:"text-emerald-300 border-emerald-500/40",Deployed:"text-blue-300 border-blue-500/40",Returning:"text-amber-300 border-amber-500/40",Adequate:"text-emerald-300 border-emerald-500/40",Low:"text-amber-300 border-amber-500/40",Critical:"text-red-300 border-red-500/40"};
+const bd=(t,c)=>`<span class="bd ${c||SC[t]||""}">${t}</span>`;
+function toast(m,k){const e=document.createElement("div");e.className="toast pn p-3 text-xs border-l-4 "+(k==="w"?"border-l-amber-500":k==="r"?"border-l-red-500":"border-l-blue-500");e.innerHTML=m;$("#ts").appendChild(e);setTimeout(()=>e.remove(),4500);NOTE.unshift(m);NOTE=NOTE.slice(0,8);$("#bl").innerHTML=ic("bell")+(NOTE.length?`<span class="absolute -top-1 -right-1 bg-red-500 text-white rounded-full text-[9px] px-1">${NOTE.length}</span>`:"")}
+function nt(){const p=$("#np");p.classList.toggle("hidden");p.innerHTML=NOTE.length?NOTE.map(n=>`<div class="p-2 border-b border-[#1f2c44]">${n}</div>`).join("")+`<button class="bt mt-2 w-full" onclick="NOTE=[];toast0()">Clear</button>`:'<div class="p-2 text-slate-400">No notifications</div>'}
+function toast0(){$("#bl").innerHTML=ic("bell");$("#np").classList.add("hidden")}
+
+const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const NAV=[["ov","Overview"],["sos","Live SOS Reports"],["ops","Relief Operations"],["route","Route Optimizer"],["wh","Warehouses"],["team","Volunteer Teams"],["an","Analytics"],["set","Settings"]];
+const C=window.RF_CONFIG||{},ON=!!(C.supabaseUrl&&C.anonKey),API=ON?C.supabaseUrl+"/rest/v1/sos_requests":"";
+const H=ON?{apikey:C.anonKey,Authorization:"Bearer "+C.anonKey,"Content-Type":"application/json"}:{};
+let INC=[],page="ov",Q="",FL="ALL",HL=null,NOTE=[],COL=0,SEEN=null,ERR=0,LOADED=0;
+const fromRow=r=>({id:r.id,loc:r.loc,type:r.type,pri:r.pri,ppl:r.ppl,t:new Date(r.created_at).toTimeString().slice(0,5),st:r.st,team:r.team,lat:r.lat,lng:r.lng,d:(r.note||"No details given")+" (by "+r.by_name+")"});
+const fromLocal=r=>({id:r.id,loc:r.loc,type:r.type,pri:r.pri,ppl:r.ppl,t:r.t,st:r.st,team:r.team,lat:r.lat,lng:r.lng,d:(r.note||"No details given")+" (by "+r.by+")"});
+async function load(){try{let a;if(ON){const r=await fetch(API+"?order=created_at.desc",{headers:H});if(!r.ok)throw 0;a=(await r.json()).map(fromRow)}else a=(JSON.parse(localStorage.getItem("rf_requests"))||[]).map(fromLocal);
+ if(SEEN)a.filter(x=>!SEEN.has(x.id)).forEach(x=>toast("<b>New "+E(x.pri)+" SOS</b> · "+E(x.id)+" at "+E(x.loc),x.pri==="CRITICAL"?"r":"w"));
+ SEEN=new Set(a.map(x=>x.id));INC=a;ERR=0}catch(e){ERR=1}LOADED=1;if(!$("#md").innerHTML)view()}
+async function patch(i,p){Object.assign(i,p);if(ON){const r=await fetch(API+"?id=eq."+encodeURIComponent(i.id),{method:"PATCH",headers:H,body:JSON.stringify(p)});if(!r.ok)throw 0}else{try{const a=JSON.parse(localStorage.getItem("rf_requests"))||[],r=a.find(x=>x.id===i.id);if(r){Object.assign(r,p);localStorage.setItem("rf_requests",JSON.stringify(a))}}catch(e){}}}
+const act=()=>INC.filter(i=>i.st!=="Resolved");
+let LM=null,LD=null,mapEl=null,MK={},MAPBUSY=0,PEND=0,FIT=0,LHL=null;
+function initMap(){if(LM||!window.L)return;
+ mapEl=document.createElement("div");mapEl.style.cssText="height:min(62vh,480px);min-height:320px;background:#0b1424";
+ LM=L.map(mapEl).setView([30.3,78.9],7);
+ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors'}).addTo(LM);
+ LD=L.layerGroup().addTo(LM);
+ LM.on("dragstart zoomstart",()=>{MAPBUSY=1});
+ LM.on("dragend zoomend",()=>setTimeout(()=>{MAPBUSY=0;if(PEND){PEND=0;view()}},400))}
+function drawMap(){if(!LM)return;const live=new Set();
+ INC.forEach(i=>{if(i.st==="Resolved"||i.lat==null)return;live.add(i.id);const c=PC[i.pri][0],sig=i.pri+i.st+(HL===i.id?"h":"");let o=MK[i.id];if(o&&o.sig===sig)return;if(o)LD.removeLayer(o.m);
+  const a=L.circleMarker([i.lat,i.lng],{radius:i.pri==="CRITICAL"?8:6,color:"#fff",weight:1.5,fillColor:c,fillOpacity:1}).bindTooltip(E(i.id)+" · "+E(i.loc),{className:"lt"}),g=L.featureGroup([a]);
+  if(HL===i.id)g.addLayer(L.circleMarker([i.lat,i.lng],{radius:8,color:c,weight:3,fill:false,className:"pg",interactive:false}));
+  g.on("click",()=>op(i.id));g.addTo(LD);MK[i.id]={m:g,sig}});
+ Object.keys(MK).forEach(k=>{if(!live.has(k)){LD.removeLayer(MK[k].m);delete MK[k]}});
+ if(!FIT){const p=INC.filter(i=>i.lat!=null&&i.st!=="Resolved").map(i=>[i.lat,i.lng]);if(p.length){FIT=1;LM.fitBounds(L.latLngBounds(p).pad(.3),{maxZoom:13})}}
+ if(HL!==LHL){LHL=HL;const i=INC.find(x=>x.id===HL);if(i&&i.lat!=null)LM.panTo([i.lat,i.lng])}}
+function mountMap(){const s=$("#mapslot");if(!s)return;initMap();
+ if(!LM){s.innerHTML='<div class="p-6 text-center text-slate-400 text-xs">The map could not load. Check your internet connection and reload.</div>';return}
+ if(mapEl.parentNode!==s)s.appendChild(mapEl);LM.invalidateSize();drawMap()}
+const noGps=()=>act().filter(i=>i.lat==null).length;
+const map=()=>`<div id="mapslot"></div><div class="flex flex-wrap gap-x-4 gap-y-1 px-3 py-2 text-[11px] text-slate-400 border-t border-[#1f2c44]"><span><b class="text-red-400">●</b> Open SOS report (user-shared GPS)</span>${noGps()?`<span class="text-amber-400">${noGps()} open report(s) have no GPS and are not on the map</span>`:""}<span class="text-slate-500">Base map © OpenStreetMap</span></div>`;
+const stat=(i,v,l,s,c)=>`<div class="pn p-3"><div class="p-2 rounded-lg inline-block ${c}">${ic(i,"w-5 h-5")}</div><div class="text-3xl font-semibold mt-2 tabular-nums">${v}</div><div class="font-medium">${l}</div><div class="text-[11px] text-slate-500">${s}</div></div>`;
+const fi=()=>INC.filter(i=>(FL==="ALL"||i.pri===FL)&&(!Q||(i.id+i.loc+i.type+i.st+(i.team||"")).toLowerCase().includes(Q.toLowerCase())));
+const pSOS=()=>`<div class="pn"><h3>LIVE EMERGENCY REPORTS<span class="font-normal">${fi().length} shown</span></h3><div class="flex flex-wrap gap-1 p-2 border-b border-[#1f2c44]">${["ALL","CRITICAL","HIGH","MEDIUM","LOW"].map(f=>`<button class="bt ${FL===f?"!bg-blue-600":""}" onclick="FL='${f}';view()">${f==="ALL"?"All":f[0]+f.slice(1).toLowerCase()}</button>`).join("")}</div>${ERR?'<div class="p-2 text-xs text-red-300">Could not reach the SOS server. Retrying…</div>':""}<div class="max-h-[420px] overflow-auto sc">${fi().map(i=>`<div class="rw flex gap-3" data-id="${E(i.id)}" onclick="op(this.dataset.id)"><div class="w-1 rounded" style="background:${PC[i.pri][0]}"></div><div class="flex-1 min-w-0"><div class="flex justify-between gap-2"><b>${E(i.id)}</b>${bd(i.pri,PC[i.pri][1])}</div><div class="truncate">${E(i.loc)} · ${E(i.type)}</div><div class="flex justify-between text-[11px] text-slate-400"><span>${i.ppl} affected · ${E(i.t)}${i.lat==null?" · no GPS":""}</span>${bd(i.st)}</div></div></div>`).join("")||`<div class="p-4 text-slate-400">${LOADED?"No SOS requests yet.":"Loading…"}</div>`}</div></div>`;
+const pMap=()=>`<div class="pn"><h3>OPERATIONS MAP</h3>${map()}</div>`;
+const none=t=>`<div class="pn"><h3>${t}</h3><div class="p-4 text-xs text-slate-400">No data source is connected for this section yet. It will fill in once real teams, warehouses, vehicles and routes are added to the backend.</div></div>`;
+function pAN(){const c=p=>act().filter(i=>i.pri===p).length,mx=Math.max(1,...Object.keys(PC).map(c)),ty={};act().forEach(i=>ty[i.type]=(ty[i.type]||0)+1);const tk=Object.keys(ty),tm=Math.max(1,...tk.map(k=>ty[k]));
+ return`<div class="grid lg:grid-cols-2 gap-3"><div class="pn p-3"><div class="text-[11px] text-slate-400 mb-2">OPEN REPORTS BY PRIORITY</div>${Object.keys(PC).map(p=>`<div class="mb-2"><div class="flex justify-between text-[11px]"><span>${p}</span><span>${c(p)}</span></div><div class="pr"><i style="width:${c(p)/mx*100}%;background:${PC[p][0]}"></i></div></div>`).join("")}</div><div class="pn p-3"><div class="text-[11px] text-slate-400 mb-2">OPEN REPORTS BY TYPE</div>${tk.map(k=>`<div class="mb-2"><div class="flex justify-between text-[11px]"><span>${E(k)}</span><span>${ty[k]}</span></div><div class="pr"><i style="width:${ty[k]/tm*100}%;background:#3b82f6"></i></div></div>`).join("")||'<div class="text-xs text-slate-400">No open reports.</div>'}</div></div>`}
+const pSET=()=>`<div class="pn p-4 space-y-3 max-w-lg"><div>SOS data source: <b>${ON?"Live server (Supabase)":"Local-only (this browser)"}</b></div><button class="bt" onclick="load()">Refresh now</button><label class="flex justify-between items-center"><span>Reduce map animations</span><input type="checkbox" onchange="document.body.classList.toggle('noanim',this.checked)"></label><p class="text-[11px] text-slate-400">${ON?"Reports refresh every 5 seconds.":"Set supabaseUrl and anonKey in public/config.js to receive reports from all users."}</p></div>`;
+function view(){if(MAPBUSY){PEND=1;return}
+ const A=act(),cr=A.filter(i=>i.pri==="CRITICAL").length,as=INC.filter(i=>i.st==="Assigned").length,rs=INC.filter(i=>i.st==="Resolved").length,pp=A.reduce((n,i)=>n+(i.ppl||0),0);
+ const s=[["Open SOS Reports",A.length,"ppl","Not yet resolved","bg-red-500/15 text-red-400"],["Critical Reports",cr,"sos","Need immediate action","bg-red-500/15 text-red-400"],["Teams Assigned",as,"team","Reports with an assigned team","bg-blue-500/15 text-blue-400"],["Resolved",rs,"box","Closed reports","bg-emerald-500/15 text-emerald-400"],["People Affected",pp,"clk","Across open reports","bg-amber-500/15 text-amber-400"]].map(a=>stat(a[2],a[1],a[0],a[3],a[4])).join("");
+ const T={ov:`<div class="grid grid-cols-2 lg:grid-cols-5 gap-3">${s}</div><div class="grid xl:grid-cols-3 gap-3"><div class="xl:col-span-2">${pMap()}</div>${pSOS()}</div>`,sos:`<div class="grid xl:grid-cols-3 gap-3">${pSOS()}<div class="xl:col-span-2">${pMap()}</div></div>`,ops:none("ACTIVE RELIEF MISSIONS"),route:none("ROUTE STATUS"),wh:none("WAREHOUSE INVENTORY"),team:none("VOLUNTEER DEPLOYMENT"),an:pAN(),set:pSET()};
+ $("#vw").innerHTML=T[page];sidebar();mountMap();
+ const cs=$("#cs");cs.className="bd "+(!ON?"text-amber-300 border-amber-500/40 bg-amber-500/10":ERR?"text-red-300 border-red-500/40 bg-red-500/10":"text-emerald-300 border-emerald-500/40 bg-emerald-500/10");cs.textContent=!ON?"● LOCAL ONLY":ERR?"● SERVER UNREACHABLE":"● LIVE"}
+function sidebar(){$("#sb").className=`fixed lg:static z-40 h-full bg-[#0c1423] border-r border-[#1f2c44] flex flex-col transition-all ${$("#sb").dataset.o==="1"?"":"-translate-x-full lg:translate-x-0"} ${COL?"w-16":"w-60"}`;$("#sb").innerHTML=`<div class="p-3 flex items-center gap-2 border-b border-[#1f2c44]"><div class="w-8 h-8 rounded bg-blue-600 grid place-items-center font-bold">R</div>${COL?"":'<div><div class="font-bold tracking-wide">RESQFLOW</div><div class="text-[10px] text-slate-400">SW-01 · Relief Logistics Optimizer</div></div>'}</div><nav class="p-2 space-y-1">${NAV.map(n=>`<button onclick="go('${n[0]}')" title="${n[1]}" class="w-full flex items-center gap-3 px-3 py-2 rounded-md text-left ${page===n[0]?"bg-blue-600/20 text-blue-300 border border-blue-500/40":"text-slate-400 hover:bg-[#15213a] border border-transparent"}">${ic(n[0])}${COL?"":n[1]}</button>`).join("")}</nav>`}
+function go(p){page=p;side(0);view()}function side(o){$("#sb").dataset.o=o;$("#ov").classList.toggle("hidden",!o);sidebar()}
+function op(id){const i=INC.find(x=>x.id===id);if(!i)return;HL=id;$("#md").classList.remove("hidden");$("#md").innerHTML=`<div class="pn w-full max-w-md p-4"><div class="flex justify-between"><b class="text-base">${E(i.id)} · ${E(i.type)}</b><button onclick="cl()">${ic("x")}</button></div><div class="my-2 flex gap-2">${bd(i.pri,PC[i.pri][1])}${bd(i.st)}</div><div class="space-y-1 text-slate-300"><div>Location: ${E(i.loc)}${i.lat!=null?` <span class="text-slate-500">(${i.lat.toFixed(4)}, ${i.lng.toFixed(4)})</span>`:" <span class=\"text-amber-400\">(no GPS)</span>"}</div><div>Affected people: ${i.ppl}</div><div>Reported: ${E(i.t)}</div>${i.team?`<div>Team: ${E(i.team)}</div>`:""}<div>${E(i.d)}</div></div><div class="flex gap-2 mt-4 flex-wrap">${i.st==="Pending"?`<button class="bt" onclick="asg('${E(i.id)}')">Assign team</button>`:""}${i.st!=="Resolved"?`<button class="bt" onclick="rsv('${E(i.id)}')">Mark resolved</button>`:""}<button class="bt" onclick="cl()">Close</button></div></div>`;view()}
+function cl(){$("#md").classList.add("hidden");$("#md").innerHTML="";HL=null;view()}
+function asg(id){const i=INC.find(x=>x.id===id),t=(prompt("Team to assign (name):")||"").trim();if(!t)return;patch(i,{st:"Assigned",team:t}).then(()=>{toast(E(t)+" assigned to "+E(i.id));op(id)}).catch(()=>{toast("Could not save. Check connection.","r");load()})}
+function rsv(id){const i=INC.find(x=>x.id===id);patch(i,{st:"Resolved"}).then(()=>{toast(E(id)+" marked resolved");cl()}).catch(()=>{toast("Could not save. Check connection.","r");load()})}
+setInterval(load,5000);
+setInterval(()=>$("#clk").textContent=new Date().toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"medium"}),1000);
+$("#mb").innerHTML=ic("menu");$("#cb").innerHTML=ic("menu");$("#si").innerHTML=ic("srch");$("#bl").innerHTML=ic("bell");
+window.logout=()=>{try{localStorage.removeItem("rf_session")}catch(e){}window.top.location.href="/"};
+try{const S=JSON.parse(localStorage.getItem("rf_session"));if(S&&S.name)$("#who").textContent=S.name}catch(e){}
+window.togCol=()=>{COL=!COL;sidebar()};sidebar();view();load();
+if(window.top===window)location.replace('/dashboard');
+</script></body></html>

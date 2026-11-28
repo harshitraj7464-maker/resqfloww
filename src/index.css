@@ -1,0 +1,17 @@
+@tailwind base;@tailwind components;@tailwind utilities;
+body{font-family:Inter,system-ui,"Segoe UI",sans-serif;color:#d7e0ee}
+.card{@apply bg-[#111a2b] border border-[#1f2c44] rounded-xl shadow-lg}
+.btn{@apply inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 font-semibold text-white transition hover:bg-blue-500 disabled:opacity-50}
+.btn2{@apply inline-flex items-center justify-center rounded-lg border border-[#27406a] bg-[#16233a] px-4 py-2.5 font-semibold transition hover:bg-[#1d3358] disabled:opacity-50}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}.up{animation:up .5s ease both}
+
+.leaflet-container{font-family:inherit;background:#0b1424}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.8)}
+.rf-map-tooltip{background:#0c1423!important;border:1px solid #27406a!important;color:#e2e8f0!important;font-size:11px!important;font-weight:600!important;box-shadow:0 4px 12px rgba(0,0,0,.45)!important;padding:3px 7px!important}
+.rf-map-tooltip:before{display:none!important}
+.leaflet-control-attribution{background:#0c1423cc!important;color:#8ea2c0!important}
+.leaflet-control-attribution a{color:#8fb4ee!important}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse, .animate-spin, .up { animation: none !important; }
+}
